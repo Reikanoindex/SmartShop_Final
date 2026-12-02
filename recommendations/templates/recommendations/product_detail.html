@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ product.name }} | SmartShop</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f6f8;
+            color: #263740;
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+        }
+
+        main {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        a {
+            color: #194f60;
+        }
+
+        a:hover {
+            color: #103542;
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 3px solid #267da0;
+            outline-offset: 3px;
+        }
+
+        h1,
+        h2,
+        h3 {
+            line-height: 1.3;
+        }
+
+        section {
+            margin-bottom: 24px;
+            padding: 24px;
+            background: white;
+            border: 1px solid #d6e1e7;
+            border-radius: 12px;
+        }
+
+        section > h1:first-child,
+        section > h2:first-child {
+            margin-top: 0;
+        }
+
+        article {
+            margin-top: 20px;
+            padding: 20px;
+            border: 1px solid #d6e1e7;
+            border-radius: 10px;
+            overflow-wrap: anywhere;
+        }
+
+        article h3 {
+            margin-top: 0;
+        }
+
+        .category,
+        .stock {
+            color: #52656e;
+        }
+
+        .price {
+            color: #194f60;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        button {
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 5px;
+            background: #194f60;
+            color: white;
+            font: inherit;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #103d4c;
+        }
+
+        button:disabled {
+            opacity: 0.65;
+            cursor: wait;
+        }
+
+        .notice,
+        .ai-output,
+        .reason {
+            padding: 16px;
+            background: #eaf5f8;
+            border-radius: 5px;
+        }
+
+        .ai-output {
+            margin-top: 18px;
+        }
+
+        .generated-text {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .error {
+            margin-top: 18px;
+            padding: 14px;
+            color: #842029;
+            background: #fceeee;
+            border: 1px solid #e1b8bd;
+            border-radius: 5px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 18px;
+            margin-top: 20px;
+        }
+
+        .grid article {
+            margin-top: 0;
+        }
+
+        dt {
+            font-weight: bold;
+        }
+
+        dd {
+            margin: 0 0 12px;
+        }
+
+        footer {
+            color: #52656e;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                padding: 16px;
+            }
+
+            section {
+                padding: 18px;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <nav aria-label="Main navigation">
+            <a href="{% url 'home' %}">SmartShop home</a>
+            <a href="{% url 'search' %}">Search products</a>
+            <a href="{% url 'shopping_assistant' %}">
+                Shopping assistant
+            </a>
+            <a href="{% url 'cart' %}">Your cart</a>
+        </nav>
+
+        <section aria-labelledby="product-heading">
+            <h1 id="product-heading">{{ product.name }}</h1>
+
+            <p class="category">{{ product.category }}</p>
+
+            <h2>Original description</h2>
+            <p>{{ product.description }}</p>
+
+            {% if product.attributes %}
+                <h2>Product attributes</h2>
+
+                <dl>
+                    {% for key, value in product.attributes.items %}
+                        <dt>{{ key|capfirst }}</dt>
+                        <dd>{{ value }}</dd>
+                    {% endfor %}
+                </dl>
+            {% endif %}
+
+            <p class="price">
+                S${{ product.price|floatformat:2 }}
+            </p>
+
+            <p class="stock">
+                {% if product.stock > 0 %}
+                    In stock: {{ product.stock }}
+                {% else %}
+                    Out of stock
+                {% endif %}
+            </p>
+        </section>
+
+        <section aria-labelledby="cart-heading">
+            <h2 id="cart-heading">Add to your cart</h2>
+
+            {% if product.stock > 0 %}
+                <form
+                    method="post"
+                    action="{% url 'add_to_cart' product.id %}"
+                >
+                    {% csrf_token %}
+                    <button type="submit">Add to cart</button>
+                </form>
+            {% else %}
+                <p>This product is currently out of stock.</p>
+            {% endif %}
+
+            <p>
+                <a href="{% url 'cart' %}">View your cart</a>
+            </p>
+
+            <p>
+                Adding an item does not reserve stock.
+                This is a demonstration cart.
+            </p>
+        </section>
+
+        <section aria-labelledby="description-heading">
+            <h2 id="description-heading">
+                AI-generated description
+            </h2>
+
+            <p>
+                Generate an alternative description using catalogue
+                information and available review feedback.
+                The original description stays unchanged.
+            </p>
+
+            {% if has_sample_reviews %}
+                <p class="notice">
+                    Review feedback includes fictional samples
+                    for demonstration.
+                </p>
+            {% endif %}
+
+            <form method="post" class="ai-form">
+                {% csrf_token %}
+
+                <input
+                    type="hidden"
+                    name="action"
+                    value="description"
+                >
+
+                <button
+                    type="submit"
+                    data-label="Generate description"
+                    data-loading="Generating..."
+                >
+                    Generate description
+                </button>
+            </form>
+
+            {% if description_error %}
+                <p class="error" role="alert">
+                    {{ description_error }}
+                </p>
+            {% endif %}
+
+            {% if ai_description %}
+                <div class="ai-output" aria-live="polite">
+                    <p class="generated-text">{{ ai_description }}</p>
+
+                    <p>
+                        <small>
+                            AI-generated text. Check against the
+                            original facts and reviews.
+                        </small>
+                    </p>
+                </div>
+            {% endif %}
+        </section>
+
+        <section aria-labelledby="summary-heading">
+            <h2 id="summary-heading">AI review summary</h2>
+
+            {% if has_sample_reviews %}
+                <p class="notice">
+                    Reviews include fictional samples
+                    for demonstration.
+                </p>
+            {% endif %}
+
+            {% if reviews %}
+                <form method="post" class="ai-form">
+                    {% csrf_token %}
+
+                    <input
+                        type="hidden"
+                        name="action"
+                        value="summary"
+                    >
+
+                    <button
+                        type="submit"
+                        data-label="Summarise reviews"
+                        data-loading="Summarising..."
+                    >
+                        Summarise reviews
+                    </button>
+                </form>
+            {% else %}
+                <p>No reviews are available to summarise.</p>
+            {% endif %}
+
+            {% if summary_error %}
+                <p class="error" role="alert">
+                    {{ summary_error }}
+                </p>
+            {% endif %}
+
+            {% if review_summary %}
+                <div class="ai-output" aria-live="polite">
+                    <p>
+                        Based on {{ review_summary.review_count }}
+                        review{{ review_summary.review_count|pluralize }}.
+                        AI-generated summary of reviewer opinions.
+                    </p>
+
+                    <p>{{ review_summary.summary }}</p>
+
+                    <h3>Pros mentioned</h3>
+
+                    <ul>
+                        {% for pro in review_summary.pros %}
+                            <li>{{ pro }}</li>
+                        {% empty %}
+                            <li>No specific pros were identified.</li>
+                        {% endfor %}
+                    </ul>
+
+                    <h3>Cons mentioned</h3>
+
+                    <ul>
+                        {% for con in review_summary.cons %}
+                            <li>{{ con }}</li>
+                        {% empty %}
+                            <li>No specific cons were identified.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        </section>
+
+        <section aria-labelledby="reviews-heading">
+            <h2 id="reviews-heading">Product reviews</h2>
+
+            {% for review in reviews %}
+                <article>
+                    <h3>{{ review.reviewer_name }}</h3>
+
+                    <p>
+                        <strong>Rating:</strong>
+                        {{ review.rating }}/5
+                    </p>
+
+                    <p>{{ review.comment }}</p>
+
+                    {% if review.is_sample %}
+                        <p class="notice">
+                            Fictional sample review for demonstration.
+                        </p>
+                    {% endif %}
+                </article>
+            {% empty %}
+                <p>No reviews yet.</p>
+            {% endfor %}
+        </section>
+
+        <section aria-labelledby="related-heading">
+            <h2 id="related-heading">You may also like</h2>
+
+            <p>
+                Get AI suggestions based on this product
+                and our in-stock catalogue.
+            </p>
+
+            <form method="post" class="ai-form">
+                {% csrf_token %}
+
+                <input
+                    type="hidden"
+                    name="action"
+                    value="recommendations"
+                >
+
+                <button
+                    type="submit"
+                    data-label="Suggest related products"
+                    data-loading="Finding suggestions..."
+                >
+                    Suggest related products
+                </button>
+            </form>
+
+            {% if recommendation_error %}
+                <p class="error" role="alert">
+                    {{ recommendation_error }}
+                </p>
+            {% endif %}
+
+            {% if recommendations_generated %}
+                <div aria-live="polite">
+                    <div class="grid">
+                        {% for item in related_products %}
+                            <article>
+                                <h3>
+                                    <a href="{% url 'product_detail' item.product.id %}">
+                                        {{ item.product.name }}
+                                    </a>
+                                </h3>
+
+                                <p class="category">
+                                    {{ item.product.category }}
+                                </p>
+
+                                <p>{{ item.product.description }}</p>
+
+                                <p class="price">
+                                    S${{ item.product.price|floatformat:2 }}
+                                </p>
+
+                                <p class="reason">
+                                    <strong>Why this product:</strong>
+                                    {{ item.reason }}
+                                </p>
+                            </article>
+                        {% empty %}
+                            <p>No related products were suggested.</p>
+                        {% endfor %}
+                    </div>
+
+                    <p class="notice">
+                        AI-generated suggestions. Check product
+                        details before deciding.
+                    </p>
+                </div>
+            {% endif %}
+        </section>
+
+        <footer>
+            <p>SmartShop — student demonstration project.</p>
+        </footer>
+    </main>
+
+    <script>
+        const aiForms = document.querySelectorAll(".ai-form");
+
+        aiForms.forEach(function (form) {
+            form.addEventListener("submit", function () {
+                const button = form.querySelector(
+                    'button[type="submit"]'
+                );
+
+                if (button) {
+                    button.disabled = true;
+                    button.textContent = button.dataset.loading;
+                }
+            });
+        });
+
+        window.addEventListener("pageshow", function () {
+            aiForms.forEach(function (form) {
+                const button = form.querySelector(
+                    'button[type="submit"]'
+                );
+
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = button.dataset.label;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

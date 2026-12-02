@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shopping Assistant | SmartShop</title>
+    <style>
+        body {
+            margin: 0;
+            background: #f3f6f8;
+            color: #263740;
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+        }
+
+        main {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        section, article {
+            background: white;
+            border: 1px solid #d6e1e7;
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        h1, h2, h3 {
+            margin-top: 0;
+        }
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        a, .price {
+            color: #174f63;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        textarea {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 110px;
+            padding: 12px;
+            border: 1px solid #aab8c0;
+            border-radius: 6px;
+            font: inherit;
+            resize: vertical;
+        }
+
+        button {
+            margin-top: 12px;
+            padding: 12px 18px;
+            background: #174f63;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+
+        .answer {
+            background: #eaf5f7;
+            padding: 18px;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .error {
+            color: #842029;
+            background: #fff0f0;
+            padding: 14px;
+            border-radius: 6px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+            gap: 18px;
+        }
+
+        .price {
+            font-size: 22px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <nav aria-label="Main navigation">
+            <a href="{% url 'home' %}">SmartShop home</a>
+            <a href="{% url 'search' %}">Search products</a>
+        </nav>
+
+        <section>
+            <h1>Virtual shopping assistant</h1>
+            <p>Ask about product details, prices, stock or reviews.</p>
+            <p>
+                Example: Is the Wireless Mouse in stock,
+                and what do reviewers say about it?
+            </p>
+
+            <form method="post" id="assistant-form">
+                {% csrf_token %}
+
+                <label for="question">Your question</label>
+                <textarea
+                    id="question"
+                    name="question"
+                    maxlength="500"
+                    required
+                >{{ question }}</textarea>
+
+                <button type="submit" id="ask-button">
+                    Ask assistant
+                </button>
+            </form>
+
+            {% if error_message %}
+                <p class="error" role="alert">{{ error_message }}</p>
+            {% endif %}
+        </section>
+
+        {% if answer %}
+            <section aria-live="polite">
+                <h2>Assistant's answer</h2>
+                <p class="answer">{{ answer }}</p>
+                <p>
+                    AI-generated answer based on catalogue data.
+                    Check product details before deciding.
+                    Each question is answered separately.
+                </p>
+
+                {% if products %}
+                    <h3>Related products</h3>
+
+                    <div class="grid">
+                        {% for product in products %}
+                            <article>
+                                <h3>
+                                    <a href="{% url 'product_detail' product.id %}">
+                                        {{ product.name }}
+                                    </a>
+                                </h3>
+
+                                <p>{{ product.description }}</p>
+
+                                <p class="price">
+                                    S${{ product.price|floatformat:2 }}
+                                </p>
+
+                                {% if product.stock > 0 %}
+                                    <p>In stock: {{ product.stock }}</p>
+                                {% else %}
+                                    <p>Out of stock</p>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </section>
+        {% endif %}
+    </main>
+
+    <script>
+        const form = document.getElementById("assistant-form");
+        const button = document.getElementById("ask-button");
+
+        form.addEventListener("submit", function () {
+            button.disabled = true;
+            button.textContent = "Thinking...";
+        });
+
+        window.addEventListener("pageshow", function () {
+            button.disabled = false;
+            button.textContent = "Ask assistant";
+        });
+    </script>
+</body>
+</html>

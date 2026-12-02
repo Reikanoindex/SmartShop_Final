@@ -1,0 +1,24 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f3f6f8;
+  color: #263740;
+  font-family: Arial, sans-serif;
+  line-height: 1.6;
+}
+
+a {
+  color: #194f60;
+}
+
+a:hover {
+  color: #103542;
+}
+
+a:focus-visible {
+  outline: 3px solid #267da0;
+  outline-offset: 3px;
+}

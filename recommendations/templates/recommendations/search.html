@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Search | SmartShop</title>
+    <style>
+        body {
+            margin: 0;
+            background: #f3f6f8;
+            color: #263740;
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+        }
+
+        main {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        section, article {
+            background: white;
+            border: 1px solid #d6e1e7;
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        h1, h2 {
+            margin-top: 0;
+        }
+
+        a, .price {
+            color: #174f63;
+        }
+
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .search-field {
+            flex: 1 1 250px;
+            min-width: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+
+        input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #aab8c0;
+            border-radius: 6px;
+            font: inherit;
+        }
+
+        button {
+            padding: 12px 18px;
+            background: #174f63;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+            gap: 18px;
+        }
+
+        .price {
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .error {
+            color: #842029;
+            background: #fff0f0;
+            padding: 14px;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <p><a href="{% url 'home' %}">← Back to SmartShop</a></p>
+
+        <section>
+            <h1>Smart product search</h1>
+            <p>Describe what you need and your price limit.</p>
+            <p>Example: fitness products under $30</p>
+
+            <form method="post" id="search-form">
+                {% csrf_token %}
+
+                <div class="search-field">
+                    <label for="search-input">Search products</label>
+                    <input
+                        type="search"
+                        id="search-input"
+                        name="q"
+                        value="{{ query }}"
+                        maxlength="300"
+                        list="product-suggestions"
+                        autocomplete="off"
+                        required
+                    >
+                    <datalist id="product-suggestions"></datalist>
+                </div>
+
+                <button type="submit" id="search-button">
+                    Search
+                </button>
+            </form>
+
+            {% if error_message %}
+                <p class="error" role="alert">{{ error_message }}</p>
+            {% endif %}
+        </section>
+
+        {% if searched and not error_message %}
+            <section>
+                <h2>Results for “{{ query }}”</h2>
+                <p>
+                    AI interprets your search. Results show matching
+                    in-stock products from our catalogue.
+                </p>
+
+                <div class="grid">
+                    {% for product in products %}
+                        <article>
+                            <h3>
+                                <a href="{% url 'product_detail' product.id %}">
+                                    {{ product.name }}
+                                </a>
+                            </h3>
+                            <p>{{ product.category }}</p>
+                            <p>{{ product.description }}</p>
+                            <p class="price">
+                                S${{ product.price|floatformat:2 }}
+                            </p>
+                        </article>
+                    {% empty %}
+                        <p>
+                            No matching products found.
+                            Try another description or price limit.
+                        </p>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+    </main>
+
+    <script>
+        const input = document.getElementById("search-input");
+        const suggestions = document.getElementById("product-suggestions");
+        const form = document.getElementById("search-form");
+        const button = document.getElementById("search-button");
+
+        let timer;
+        let controller;
+
+        input.addEventListener("input", function () {
+            clearTimeout(timer);
+
+            if (controller) {
+                controller.abort();
+            }
+
+            suggestions.replaceChildren();
+            const query = input.value.trim();
+
+            if (query.length < 2 || query.length > 100) {
+                return;
+            }
+
+            timer = setTimeout(async function () {
+                controller = new AbortController();
+
+                try {
+                    const url = new URL(
+                        "{% url 'autocomplete' %}",
+                        window.location.origin
+                    );
+                    url.searchParams.set("q", query);
+
+                    const response = await fetch(url, {
+                        signal: controller.signal
+                    });
+
+                    if (!response.ok) {
+                        return;
+                    }
+
+                    const data = await response.json();
+
+                    if (input.value.trim() !== query) {
+                        return;
+                    }
+
+                    suggestions.replaceChildren();
+
+                    for (const name of data.suggestions) {
+                        const option = document.createElement("option");
+                        option.value = name;
+                        suggestions.appendChild(option);
+                    }
+                } catch (error) {
+                    // Search still works if suggestions are unavailable.
+                }
+            }, 250);
+        });
+
+        form.addEventListener("submit", function () {
+            button.disabled = true;
+            button.textContent = "Searching...";
+        });
+
+        window.addEventListener("pageshow", function () {
+            button.disabled = false;
+            button.textContent = "Search";
+        });
+    </script>
+</body>
+</html>

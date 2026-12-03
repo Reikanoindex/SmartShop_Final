@@ -1,0 +1,55 @@
+name: smartshop-demo
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: smartshop_final
+      MYSQL_USER: smartshop_app
+      MYSQL_PASSWORD: ${DOCKER_DB_PASSWORD:?Missing Docker database password}
+      MYSQL_ROOT_PASSWORD: ${DOCKER_ROOT_PASSWORD:?Missing Docker root password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" -D "$$MYSQL_DATABASE" -e "SELECT 1" >/dev/null 2>&1'
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DJANGO_SETTINGS_MODULE: smartshop.docker_settings
+      DJANGO_SECRET_KEY: ${DOCKER_DJANGO_SECRET:?Missing Docker Django secret}
+      SMARTSHOP_DB_PASSWORD: ${DOCKER_DB_PASSWORD}
+      GROQ_API_KEY: ${DOCKER_GROQ_API_KEY:-}
+    ports:
+      - "127.0.0.1:8003:8002"
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - |
+        python manage.py migrate --noinput &&
+        python manage.py shell -c "exec(open('seed_demo.py').read())" &&
+        python manage.py runserver 0.0.0.0:8002
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:5174:5173"
+    depends_on:
+      backend:
+        condition: service_started
+
+volumes:
+  mysql_data:

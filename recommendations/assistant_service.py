@@ -138,7 +138,7 @@ def answer_question(question):
             if len(valid_ids) == 3:
                 break
 
-        related_products = Product.objects.in_bulk(valid_ids)
+        related_products = Product.objects.filter(stock__gt=0).in_bulk(valid_ids)
 
         return {
             "answer": answer.strip()[:3000],

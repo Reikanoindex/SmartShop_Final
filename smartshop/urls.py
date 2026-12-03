@@ -40,7 +40,15 @@ from recommendations.api_views import (
 )
 
 
+from recommendations.trend_views import record_product_view
+
+
 urlpatterns = [
+    path(
+        "api/products/<str:product_id>/view/",
+        record_product_view,
+        name="api_product_view",
+    ),
     # Customer APIs
     path(
         "api/customers/",

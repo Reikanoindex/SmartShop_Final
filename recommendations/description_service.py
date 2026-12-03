@@ -3,6 +3,8 @@ import os
 
 import requests
 
+from .trend_service import product_view_trend
+
 
 def generate_description(product):
     api_key = os.environ.get("GROQ_API_KEY")
@@ -14,12 +16,15 @@ def generate_description(product):
         product.reviews.values("comment", "is_sample")[:10]
     )
 
+    trend = product_view_trend(product)
+
     product_data = {
         "name": product.name,
         "category": product.category,
         "original_description": product.description,
         "attributes": product.attributes,
         "reviews": reviews,
+        "browsing_trend": trend,
     }
 
     try:
@@ -45,7 +50,9 @@ def generate_description(product):
                             "Compact does not mean lightweight. "
                             "Do not add benefits or promotional conclusions "
                             "that are absent from the facts. "
-                            "Do not include prices, stock or trends. "
+                            "Do not include prices, stock or trends in description or review_feedback. "
+                            "Browsing trend evidence is supplied as context and displayed separately by the application. "
+                            "Never infer popularity, sales or market demand from page views. "
                             "One or two short sentences are enough. "
                             "REVIEW_FEEDBACK RULES: "
                             "Briefly paraphrase only the supplied comments. "
@@ -114,6 +121,11 @@ def generate_description(product):
                 label = "Reviewer opinions"
 
             description += f"\n\n{label}: {feedback.strip()}"
+
+        description += (
+            "\n\nRecorded browsing activity: "
+            + trend["summary"] + " " + trend["limitation"]
+        )
 
         return description
 

@@ -28,6 +28,15 @@ export default function ProductDetails({ productId }) {
 
         if (!controller.signal.aborted) {
           setDetails(data);
+
+          // One event for this successful page load.
+          const eventId = crypto.randomUUID();
+          apiPost(
+            `/api/products/${encodeURIComponent(productId)}/view/`,
+            { event_id: eventId }
+          ).catch(() => {
+            // Analytics failure must not block product browsing.
+          });
         }
       } catch (err) {
         if (!controller.signal.aborted) {

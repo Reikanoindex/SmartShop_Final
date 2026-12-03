@@ -77,3 +77,21 @@ class Review(models.Model):
 
     def __str__(self):
         return f"{self.product.name} - {self.rating}/5"
+
+
+class ProductView(models.Model):
+    event_id = models.UUIDField(primary_key=True, editable=False)
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="view_events",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=["product", "created_at"],
+                name="product_view_time_idx",
+            ),
+        ]

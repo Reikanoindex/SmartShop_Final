@@ -164,7 +164,7 @@ export default function Cart() {
 
               <div className="search-row">
                 <a href="/">Continue shopping</a>
-                <a href="/checkout/">Review demo checkout</a>
+                <a href="/checkout/" className="checkout-button">Review demo checkout</a>
               </div>
             </>
           ) : (

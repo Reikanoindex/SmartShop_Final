@@ -175,3 +175,28 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+/* Make the checkout action easier to notice. */
+.checkout-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 20px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: #194f5e;
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.checkout-button:hover {
+  background: #123d49;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.checkout-button:focus-visible {
+  outline: 3px solid #194f5e;
+  outline-offset: 3px;
+}

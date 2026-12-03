@@ -49,6 +49,7 @@ jobs:
           recommendations.test_cart_api
           recommendations.test_customer_api
           recommendations.test_product_api
+          recommendations.test_assistant_service
           --settings=smartshop.test_settings
           -v 2
 

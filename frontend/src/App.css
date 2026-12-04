@@ -200,3 +200,27 @@ footer {
   outline: 3px solid #194f5e;
   outline-offset: 3px;
 }
+
+/* Shared illustrations for catalogue, search and product cards. */
+.product-image {
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto 18px;
+}
+
+.product-image svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f3f7f8;
+}
+
+.product-image figcaption {
+  margin-top: 6px;
+  color: #52656e;
+  font-size: 12px;
+  text-align: center;
+}

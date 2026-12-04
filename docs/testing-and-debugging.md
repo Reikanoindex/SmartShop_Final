@@ -1,0 +1,186 @@
+# SmartShop Testing and Debugging Summary
+
+Prepared by: Reika Ng
+Date: 4 December 2026
+
+## 1. Automated testing
+
+A combined run of seven selected test modules completed successfully
+inside the backend Docker container on 4 December 2026.
+
+Result: 76 tests passed in 0.133 seconds.
+
+The tests used a temporary SQLite database and mocked AI responses.
+They did not modify the demonstration MySQL database or make live
+Groq requests. The reported duration is test execution time, not the
+total time required to start Docker or prepare the test database.
+
+| Module | Tests | Main coverage |
+|---|---:|---|
+| test_api | 12 | Catalogue, search, assistant, autocomplete, input validation and CSRF |
+| test_cart_checkout | 10 | Django cart and checkout behaviour |
+| test_cart_api | 15 | Cart APIs, quantities, stock checks, checkout suggestions and errors |
+| test_customer_api | 14 | Customer profiles and recommendation filtering |
+| test_product_api | 15 | Product details, reviews and AI action API behaviour |
+| test_assistant_service | 1 | Product becoming unavailable during an AI request |
+| test_trends | 9 | Date boundaries, insufficient history, duplicate events and endpoint protections |
+| Total | 76 | All selected tests passed |
+
+These include API integration tests and focused service tests.
+Mocking makes results repeatable but does not verify live AI accuracy.
+SQLite results do not establish MySQL-specific correctness.
+
+## 2. Continuous integration
+
+GitHub Actions runs the selected Django modules and React lint/build
+checks on pushes and pull requests to main.
+
+The workflow for commit 311c5f5 completed successfully:
+- Django tests: passed.
+- React lint and build: passed.
+- Total workflow duration shown: 31 seconds.
+
+The workflow does not run the complete Docker Compose stack, browser
+interaction tests or live Groq performance tests.
+
+## 3. Manual integration checks
+
+| Check | Observed result |
+|---|---|
+| Docker administrator login | Admin dashboard opened after successful login. |
+| Admin-to-React stock update | Wireless Mouse stock changed from 10 to 9 and appeared as 9 in React; restored to 10 and verified. |
+| Cart and checkout consistency | Laptop Stand S$39 and Wireless Mouse S$25, quantity one each, appeared on checkout with total S$64. |
+| Checkout visibility improvement | Text link was changed into a teal button; clicking it opened checkout with matching items and total. |
+| Docker restart persistence | The cart remained available after restarting services in the same browser session. |
+| View tracking | A product-page visit created a dated ProductView event. |
+| Description browsing evidence | Generated output showed three recent views, zero previous views and insufficient history, with a limitation notice. |
+
+These observations cover the demonstrated workflows, not every browser,
+device, user journey or failure condition.
+
+## 4. Catalogue load test
+
+Endpoint: http://localhost:8003/api/products/
+Environment: local Docker deployment
+Requests: 100
+Concurrent workers: 5
+
+| Measurement | Result |
+|---|---|
+| Successful requests | 100 |
+| Failed requests | 0 |
+| Average response | 7.24 ms |
+| 95th percentile | 12.47 ms |
+| Slowest response | 16.60 ms |
+| Throughput | 680.92 requests/second |
+
+The test checked successful catalogue responses containing products.
+It did not call Groq or measure production capacity.
+
+## 5. Live AI load test
+
+Endpoint: http://localhost:8003/api/assistant/
+One request per worker in each batch.
+CSRF setup was excluded from timing.
+
+| Concurrent requests | Successful | Average | Slowest | Successful throughput |
+|---|---|---|---|---|
+| 1 | 1/1 | 0.77 s | 0.77 s | 1.29 requests/s |
+| 3 | 3/3 | 0.77 s | 0.94 s | 3.20 requests/s |
+| 5 | 5/5 | 0.79 s | 1.07 s | 4.67 requests/s |
+
+All nine requests returned non-empty answers. This was a short,
+exploratory test of light concurrent load.
+
+It did not verify factual accuracy, sustained traffic, rate-limit
+behaviour, every AI feature or production scalability.
+
+## 6. Debugging and improvement record
+
+### Assistant stock filtering
+
+Finding: Prompt instructions requested in-stock suggestions, but the
+returned product cards needed an independent current-stock check.
+
+Change: Filtered database products using stock__gt=0 before returning
+assistant product cards.
+
+Verification: A mocked AI request changed a product's stock to zero
+before returning its ID. The test confirmed that only the available
+product was returned.
+
+Evidence:
+- cc8b076: Stock filter.
+- b534a42: Regression test.
+- 0f1dae3: Regression test included in CI.
+
+Limitation: AI answer text can still contain inaccurate stock claims.
+
+### Browsing trend requirement
+
+Finding: The description service explicitly excluded trends, and
+customer browsing relationships had no timestamps.
+
+Change: Added ProductView events, a POST tracking endpoint and
+seven-day comparisons. Insufficient history is reported explicitly.
+Counts are appended by Python rather than generated by AI.
+
+Verification: Nine automated tests passed. The interface displayed
+actual recent counts without claiming an established trend.
+
+Evidence: 311c5f5.
+
+Limitation: Events can include repeated or manipulated visits. The
+minimum-history rule is a demo heuristic, not statistical significance.
+
+### Checkout visibility
+
+Finding: The checkout action was less noticeable as a text link.
+
+Change: Styled the existing navigation link as a prominent button.
+
+Verification: Manual navigation retained both cart items and S$64 total.
+
+Evidence: ad293e7 and before/after screenshots.
+
+The sample feedback drafted during development was not an independently
+completed peer review.
+
+### Docker startup
+
+Observed failure: Docker socket was unavailable after restarting the Mac.
+
+Resolution: Opened Docker Desktop, waited for the engine, and restarted
+the Compose services.
+
+Verification: Database healthy; frontend and backend started.
+
+### Network name resolution
+
+Observed failure: Docker Hub and GitHub hostnames could not be resolved.
+
+Verification of recovery: A later git push uploaded ad293e7 successfully.
+No application-code fix or specific DNS configuration change is claimed.
+
+## 7. Security check result
+
+Django check --deploy reported:
+- One error: development-only console email backend.
+- Five warnings: HSTS, HTTPS redirect, secure session cookie,
+  secure CSRF cookie and DEBUG configuration.
+
+These remain documented production deployment gaps.
+See security-review.md for details.
+
+## 8. Remaining testing work
+
+- Independent peer review and recorded feedback.
+- Broader live AI factuality and prompt-injection evaluation.
+- Sustained performance and rate-limit testing.
+- MySQL-specific automated integration testing.
+- Backup restoration testing.
+- Production HTTPS and configuration verification.
+- Additional browser, mobile and accessibility checks.
+
+Passing the current tests does not establish complete test coverage,
+production readiness or regulatory compliance.

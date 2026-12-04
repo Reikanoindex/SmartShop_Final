@@ -1,3 +1,4 @@
+import ProductImage from "./ProductImage";
 import { useEffect, useState } from "react";
 import { apiRequest, apiPost } from "./api";
 
@@ -180,6 +181,7 @@ export default function CustomerRecommendations() {
                   <div className="product-grid">
                     {recommendations.map(({ product, reason }) => (
                       <article className="product-card" key={product.id}>
+                        <ProductImage product={product} />
                         <h3>
                           <a
                             href={`/products/${encodeURIComponent(product.id)}/`}

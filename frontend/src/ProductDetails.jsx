@@ -1,3 +1,4 @@
+import ProductImage from "./ProductImage";
 import { useEffect, useState } from "react";
 import { apiRequest, apiPost } from "./api";
 
@@ -158,6 +159,7 @@ export default function ProductDetails({ productId }) {
 
       <section>
         <h1>{product.name}</h1>
+        <ProductImage product={product} />
         <p className="category">{product.category}</p>
 
         <h2>Original description</h2>
@@ -354,6 +356,7 @@ export default function ProductDetails({ productId }) {
                     className="product-card"
                     key={item.product.id}
                   >
+                    <ProductImage product={item.product} />
                     <h3>
                       <a
                         href={`/products/${encodeURIComponent(item.product.id)}/`}

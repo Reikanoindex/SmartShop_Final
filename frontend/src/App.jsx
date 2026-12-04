@@ -1,3 +1,4 @@
+import ProductImage from "./ProductImage";
 import { useEffect, useState } from "react";
 import ShoppingAssistant from "./ShoppingAssistant";
 import CustomerRecommendations from "./CustomerRecommendations";
@@ -7,6 +8,7 @@ import "./App.css";
 function ProductCard({ product }) {
   return (
     <article className="product-card">
+      <ProductImage product={product} />
       <h3>
         <a href={`/products/${encodeURIComponent(product.id)}/`}>
           {product.name}

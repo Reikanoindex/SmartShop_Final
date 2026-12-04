@@ -1,3 +1,4 @@
+import ProductImage from "./ProductImage";
 import { useState } from "react";
 
 async function readResponse(response) {
@@ -137,6 +138,7 @@ export default function ShoppingAssistant() {
           <div className="product-grid">
             {products.map((product) => (
               <article className="product-card" key={product.id}>
+                <ProductImage product={product} />
                 <h3>
                   <a
                     href={`/products/${encodeURIComponent(product.id)}/`}

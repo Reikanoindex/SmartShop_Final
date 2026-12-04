@@ -1,3 +1,4 @@
+import ProductImage from "./ProductImage";
 import { useEffect, useState } from "react";
 import { apiRequest, apiPost } from "./api";
 
@@ -104,6 +105,7 @@ export default function Cart() {
                     className="product-card"
                     key={item.product.id}
                   >
+                    <ProductImage product={item.product} />
                     <h2>
                       <a
                         href={`/products/${encodeURIComponent(item.product.id)}/`}
